@@ -3,13 +3,15 @@
   The share image of the repository (GitHub's social preview), 1280x640,
   which scripts/ogimage.sh takes a screenshot of. The window is the demo's
   (docs/demo): its sidebar drawn here with the icons cut from the Rex app,
-  and a shot of a real tab beside it.
+  and the panes of a tab from panes.js beside it.
 -->
 <html lang="en">
 <head>
 <meta charset="UTF-8">
 <title>rex-workspaces og:image</title>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;700;800&family=Geist+Mono:wght@400;500&display=swap">
+<link rel="stylesheet" href="../../docs/demo/panes.css">
+<script src="../../docs/demo/panes.js"></script>
 <style>
 :root {
   --side: #171820; --outer: #16171e; --label: #8a8c99; --side-text: #c3c5d0; --side-dim: #80839a;
@@ -44,7 +46,6 @@ p { margin: 0; font: 400 27px/1.45 var(--head); color: var(--dim); letter-spacin
 .tab .name { position: absolute; left: 36.5px; top: 6.5px; line-height: 17px; right: 8px; overflow: hidden;
   -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 22px), transparent); }
 .tab .path { color: var(--side-dim); }
-.shot { position: absolute; left: 293px; top: 0; height: 100%; }
 
 /* the words on the left, the window off the right edge */
 .text { position: absolute; left: 80px; top: 0; bottom: 0; width: 560px; display: flex; flex-direction: column; justify-content: center; }
@@ -64,7 +65,7 @@ p { margin: 0; font: 400 27px/1.45 var(--head); color: var(--dim); letter-spacin
 </section>
 
 <script>
-const A = "../../docs/demo/assets/", S = "../../docs/demo/shots/";
+const A = "../../docs/demo/assets/";
 const esc = (s) => String(s).replace(/[&<>]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;" }[c]));
 const mask = (name, w, h) =>
   `<span class="mask" style="width:${w}px;height:${h}px;-webkit-mask-image:url(${A}${name}.png);mask-image:url(${A}${name}.png)"></span>`;
@@ -92,7 +93,7 @@ function drawWindow(el) {
     out += `<div class="label" style="top:${y}px">${esc(ses.label)}</div>`;
     y += 23;
     for (const tab of ses.tabs) {
-      const img = tab.icon === "claude" ? "tab-claude" : tab.sel ? "tab-term-sel" : "tab-term";
+      const img = tab.icon === "claude" ? (tab.sel ? "tab-claude-sel" : "tab-claude") : tab.sel ? "tab-term-sel" : "tab-term";
       out += `<div class="tab ${tab.sel ? "sel" : ""}" style="top:${y}px"><img src="${A}${img}.png">` +
         `<span class="name">${esc(tab.name)}${tab.path ? ` <span class="path">${esc(tab.path)}</span>` : ""}</span></div>`;
       y += 32;
@@ -100,8 +101,7 @@ function drawWindow(el) {
     y += 9;
   }
   out += `</div>`;
-  // the shot is 1812x1480 at 2x: keep its scale, and let the window crop it
-  out += `<img class="shot" src="${S}fix-cart-total.png" style="width:906px;height:740px">`;
+  out += panesOf("fix-cart-total", A.slice(0, -1));
   el.innerHTML = out;
 }
 
