@@ -4,58 +4,117 @@
 <meta charset="utf-8">
 <title>rex-workspaces demo</title>
 <!--
-  The demo in the README. What is in a tab is a shot of the real one in the
-  Rex app (shots/, by shoot.sh); the sidebar, the pickers and the captions
-  are drawn here, at sizes measured on shots of the app and with icons cut
-  from them (assets/). render(t) draws the moment t seconds in.
+  The demo in the README, all of it drawn: the sidebar, the pickers and the
+  captions here, the panes of a tab in panes.js, at sizes measured on shots
+  of the Rex app and with icons cut from them (assets/). render(t) draws the
+  moment t seconds in.
 
     scene.html               plays the demo
     scene.html?t=SECONDS     draws one moment, for record.sh
+    ...&look=light           on a light background, not a dark one
+    scene.html?frames=FPS    lists the frames at FPS, for record.sh
 -->
+<link rel="stylesheet" href="panes.css">
+<script src="panes.js"></script>
 <style>
   :root {
+    --page: #0c0d12;
+    --backdrop: radial-gradient(1400px 800px at 20% 0%, #3b2a63 0%, #1c1930 55%, #111219 100%);
+    --win-shadow: 0 30px 80px rgba(0, 0, 0, 0.55), 0 0 0 1px rgba(255, 255, 255, 0.08);
     --side: #171820;
     --outer: #16171e;
-    --pane: #222534;
     --label: #8a8c99;
+    --side-icon: #b4b7c4;
     --side-text: #c3c5d0;
     --side-dim: #80839a;
-    --sel-row: #2c2e38;
+    --sel-text: #e8eaf2;
+    --sel-row: linear-gradient(#3a3c48, #31333f);
+    --sel-edge: 0 0 0 0.5px rgba(255, 255, 255, 0.10) inset, 0 0.5px 0 rgba(255, 255, 255, 0.28) inset, 0 -0.5px 0 rgba(255, 255, 255, 0.22) inset;
     --picker: rgba(58, 61, 79, 0.98);
+    --picker-shadow: 0 20px 50px rgba(0, 0, 0, 0.5), 0 0 0 0.5px rgba(255, 255, 255, 0.16) inset;
     --field: rgba(255, 255, 255, 0.07);
+    --chip: rgba(255, 255, 255, 0.13);
+    --placeholder: #8f92a2;
+    --caret: #d7d9e6;
+    --clear: rgba(255, 255, 255, 0.28);
+    --clear-x: #3a3d4f;
+    --sep: rgba(255, 255, 255, 0.12);
     --pick-sel: #979dbc;
     --pick-sel-text: #1e2030;
+    --pick-sel-dim: #3b3f56;
+    --pick-sel-hit: #23263a;
+    --hit: #c3c8f2;
     --text: #e6e8ef;
     --dim: #9a9daf;
     --glyph: #8e91a0;
-    --term-fg: #c5cdf2;
-    --mono: "SF Mono", Menlo, monospace;
+    --keys: rgba(18, 19, 26, 0.9);
+    --keys-text: #f1f2f6;
+    --keys-shadow: 0 10px 30px rgba(0, 0, 0, 0.45), 0 0 0 1px rgba(255, 255, 255, 0.14) inset;
+    --caption: rgba(12, 12, 16, 0.92);
+    --caption-text: #f4f4f7;
+    --caption-shadow: 0 6px 20px rgba(0, 0, 0, 0.4);
     --ui: -apple-system, BlinkMacSystemFont, "Helvetica Neue", sans-serif;
   }
+  [data-look="light"] {
+    --page: #f4f3f9;
+    --backdrop: radial-gradient(1400px 800px at 20% 0%, #cdbdf5 0%, #e2dcf5 55%, #efeef6 100%);
+    --win-shadow: 0 30px 80px rgba(60, 45, 110, 0.28), 0 0 0 1px rgba(0, 0, 0, 0.08);
+    --side: #f0f0f2;
+    --outer: #f0f0f2;
+    --label: #94a8d9;
+    --side-icon: #708bcf;
+    --side-text: #708bcf;
+    --side-dim: #a3b3de;
+    --sel-text: #3860bf;
+    --sel-row: #f2f2f5;
+    --sel-edge: 0 0 0 1px #fff inset, 0 0 0 0.5px rgba(0, 0, 0, 0.22), 0 2px 5px rgba(0, 0, 0, 0.10);
+    --picker: #f9f9fd;
+    --picker-shadow: 0 20px 50px rgba(40, 40, 80, 0.28), 0 0 0 0.5px rgba(0, 0, 0, 0.12);
+    --field: #e9e9ed;
+    --chip: #d8d8de;
+    --placeholder: #87878a;
+    --caret: #3860bf;
+    --clear: #a9a9b0;
+    --clear-x: #f9f9fd;
+    --sep: rgba(0, 0, 0, 0.10);
+    --pick-sel: #3860bf;
+    --pick-sel-text: #fff;
+    --pick-sel-dim: #cdd6ef;
+    --pick-sel-hit: #fff;
+    --hit: #3860bf;
+    --text: #222;
+    --dim: #87878a;
+    --glyph: #87878a;
+    --keys: rgba(255, 255, 255, 0.94);
+    --keys-text: #26263a;
+    --keys-shadow: 0 10px 30px rgba(60, 45, 110, 0.28), 0 0 0 1px rgba(0, 0, 0, 0.10) inset;
+    --caption: rgba(255, 255, 255, 0.94);
+    --caption-text: #26263a;
+    --caption-shadow: 0 6px 20px rgba(60, 45, 110, 0.20);
+  }
   * { box-sizing: border-box; }
-  html, body { margin: 0; background: #0c0d12; }
+  html, body { margin: 0; background: var(--page); }
   #stage { position: relative; overflow: hidden; font-family: var(--ui); -webkit-font-smoothing: antialiased; }
-  #stage.backdrop { background: radial-gradient(1400px 800px at 20% 0%, #3b2a63 0%, #1c1930 55%, #111219 100%); }
+  #stage.backdrop { background: var(--backdrop); }
   #window {
     position: absolute; z-index: 0; background: var(--outer); border-radius: 16px; overflow: hidden;
-    box-shadow: 0 30px 80px rgba(0, 0, 0, 0.55), 0 0 0 1px rgba(255, 255, 255, 0.08);
+    box-shadow: var(--win-shadow);
   }
   .mask { display: inline-block; background: currentColor; -webkit-mask-size: 100% 100%; mask-size: 100% 100%; flex: none; }
 
   /* The sidebar */
   #side { z-index: 2; position: absolute; left: 0; top: 0; bottom: 0; width: 293px; background: var(--side); }
   .light { position: absolute; top: 18.5px; width: 13px; height: 13px; border-radius: 50%; }
-  .side-icon { position: absolute; color: #b4b7c4; }
+  .side-icon { position: absolute; color: var(--side-icon); }
   .label { position: absolute; left: 20px; color: var(--label); font-size: 11px; font-weight: 600; line-height: 14px; white-space: nowrap; }
   .tab {
     position: absolute; left: 10px; right: 10px; height: 30px; border-radius: 15px;
     color: var(--side-text); font-size: 13px; white-space: nowrap; overflow: hidden;
   }
   .tab.sel {
-    background: linear-gradient(#3a3c48, #31333f);
-    box-shadow: 0 0 0 0.5px rgba(255, 255, 255, 0.10) inset, 0 0.5px 0 rgba(255, 255, 255, 0.28) inset, 0 -0.5px 0 rgba(255, 255, 255, 0.22) inset;
+    background: var(--sel-row); box-shadow: var(--sel-edge);
   }
-  .tab.sel .name { color: #e8eaf2; }
+  .tab.sel .name { color: var(--sel-text); }
   .tab img { position: absolute; left: 6.5px; top: 1.5px; width: 25px; height: 25px; }
   /* Rex fades a name out where the row ends */
   .tab .name {
@@ -74,48 +133,47 @@
     font-size: 12px; box-shadow: 0 4px 14px rgba(0, 0, 0, 0.45), 0 0 0 0.5px rgba(255, 255, 255, 0.12) inset; white-space: nowrap;
   }
 
-  /* Panes */
   /* rex.ui.pick and rex.ui.input */
   .prompt {
     position: absolute; width: 330px; background: var(--picker); border-radius: 16px; padding: 5px;
-    box-shadow: 0 20px 50px rgba(0, 0, 0, 0.5), 0 0 0 0.5px rgba(255, 255, 255, 0.16) inset;
+    box-shadow: var(--picker-shadow);
     font-size: 13px; color: var(--text);
   }
   .field {
     height: 30px; margin: 0 0 10px; display: flex; align-items: center; padding: 0 5px;
     background: var(--field); border-radius: 9px; position: relative;
   }
-  .chip { background: rgba(255, 255, 255, 0.13); height: 20px; line-height: 20px; padding: 0 6px; border-radius: 6px; font-weight: 600; font-size: 12.5px; margin-right: 6px; }
-  .field .ph { color: #8f92a2; }
-  .caret { display: inline-block; width: 1.2px; height: 14px; background: #d7d9e6; vertical-align: -2.5px; }
+  .chip { background: var(--chip); height: 20px; line-height: 20px; padding: 0 6px; border-radius: 6px; font-weight: 600; font-size: 12.5px; margin-right: 6px; }
+  .field .ph { color: var(--placeholder); }
+  .caret { display: inline-block; width: 1.2px; height: 14px; background: var(--caret); vertical-align: -2.5px; }
   .row { position: relative; display: flex; align-items: center; height: 28px; padding: 0 10px 0 0; border-radius: 8px; }
   .row.two { height: 42px; }
   .row.sel { background: var(--pick-sel); color: var(--pick-sel-text); }
   .row .glyph { width: 32px; display: flex; justify-content: center; color: var(--glyph); flex: none; }
-  .row.sel .glyph { color: #22242f; }
+  .row.sel .glyph { color: var(--pick-sel-text); }
   .row .main { flex: 0 1 auto; min-width: 0; }
   .row.wide .main { max-width: none; flex: 1; }
   .row .title { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; line-height: 16px; }
   .row .sub { color: var(--dim); font-size: 11px; line-height: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .row .detail { color: var(--dim); font-size: 12.5px; white-space: nowrap; margin-left: auto; padding-left: 8px; flex: 0 1 auto; min-width: 0; text-align: right; overflow: hidden; text-overflow: ellipsis; }
-  .row.sel .sub, .row.sel .detail { color: #3b3f56; }
+  .row.sel .sub, .row.sel .detail { color: var(--pick-sel-dim); }
   .row b { font-weight: 700; }
-  .row .hit, .row b.hit { color: #c3c8f2; }
-  .row.sel .hit { color: #23263a; }
-  .clear { margin-left: auto; width: 16px; height: 16px; border-radius: 50%; background: rgba(255, 255, 255, 0.28);
-    color: #3a3d4f; font-size: 9px; font-weight: 800; display: flex; align-items: center; justify-content: center; }
-  .sep { height: 0.5px; background: rgba(255, 255, 255, 0.12); margin: 4px 0; }
+  .row .hit, .row b.hit { color: var(--hit); }
+  .row.sel .hit { color: var(--pick-sel-hit); }
+  .clear { margin-left: auto; width: 16px; height: 16px; border-radius: 50%; background: var(--clear);
+    color: var(--clear-x); font-size: 9px; font-weight: 800; display: flex; align-items: center; justify-content: center; }
+  .sep { height: 0.5px; background: var(--sep); margin: 4px 0; }
 
   /* What the demo adds over the window */
   .keys { position: absolute; z-index: 10; display: flex; gap: 10px; transform: translateX(-50%); }
   .keys span {
-    min-width: 64px; height: 64px; padding: 0 16px; border-radius: 14px; background: rgba(18, 19, 26, 0.9);
-    color: #f1f2f6; font: 600 30px var(--ui); display: flex; align-items: center; justify-content: center;
-    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.45), 0 0 0 1px rgba(255, 255, 255, 0.14) inset;
+    min-width: 64px; height: 64px; padding: 0 16px; border-radius: 14px; background: var(--keys);
+    color: var(--keys-text); font: 600 30px var(--ui); display: flex; align-items: center; justify-content: center;
+    box-shadow: var(--keys-shadow);
   }
   .caption {
-    position: absolute; transform: translateX(-50%); background: rgba(12, 12, 16, 0.92); color: #f4f4f7;
-    font-size: 20px; padding: 11px 22px; border-radius: 26px; white-space: nowrap; box-shadow: 0 6px 20px rgba(0, 0, 0, 0.4);
+    position: absolute; transform: translateX(-50%); background: var(--caption); color: var(--caption-text);
+    font-size: 20px; padding: 11px 22px; border-radius: 26px; white-space: nowrap; box-shadow: var(--caption-shadow);
   }
 </style>
 </head>
@@ -128,6 +186,15 @@ const esc = (s) => String(s).replace(/[&<>]/g, (c) => ({ "&": "&amp;", "<": "&lt
 const mask = (name, w, h, style = "") =>
   `<span class="mask" style="width:${w}px;height:${h}px;-webkit-mask-image:url(assets/${name}.png);mask-image:url(assets/${name}.png);${style}"></span>`;
 
+const LOOK = new URLSearchParams(location.search).get("look") === "light" ? "light" : "dark";
+document.documentElement.dataset.look = LOOK;
+
+// The icon of a tab, and of the tab that is shown
+const TAB_ICONS = {
+  dark: { claude: ["tab-claude", "tab-claude-sel"], term: ["tab-term", "tab-term-sel"] },
+  light: { claude: ["light/tab-claude", "light/tab-claude-sel"], term: ["light/tab-term", "light/tab-term"] },
+};
+
 // ---------------------------------------------------------------- drawing
 
 // The window: w x h points. s is a state (see the story below).
@@ -136,21 +203,19 @@ function drawWindow(s, w, h) {
 
   // Sidebar
   out += `<div id="side">`;
-  const lights = s.inactive ? ["#3b3c41", "#3b3c41", "#3b3c41"] : ["#ff5f57", "#febc2e", "#28c840"];
-  lights.forEach((c, i) => { out += `<span class="light" style="left:${18.5 + i * 23}px;background:${c}"></span>`; });
+  ["#ff5f57", "#febc2e", "#28c840"].forEach((c, i) => { out += `<span class="light" style="left:${18.5 + i * 23}px;background:${c}"></span>`; });
   out += `<span class="side-icon" style="left:96px;top:15px">${mask("side-toggle", 22, 20)}</span>`;
   out += `<span class="side-icon" style="left:197.5px;top:15px">${mask("side-actions", 80, 20)}</span>`;
   out += `<span class="side-icon" style="left:14.5px;bottom:11.5px">${mask("side-filter", 20, 20)}</span>`;
   out += `<span class="side-icon" style="left:228.5px;bottom:11.5px">${mask("side-newtab", 20, 20)}</span>`;
   out += `<span class="side-icon" style="left:258.5px;bottom:11.5px">${mask("side-remote", 20, 20)}</span>`;
-  if (s.inactive) out += `<span style="position:absolute;left:215.5px;top:15.5px;width:6px;height:6px;border-radius:50%;background:#8aa6f0"></span>`;
   let y = 51.5;
   for (const ses of s.sessions) {
     out += `<div class="label" style="top:${y}px">${esc(ses.label)}</div>`;
     y += 23;
     for (const tab of ses.tabs) {
       const sel = tab.id === s.focus, hov = tab.id === s.hover;
-      const img = tab.icon === "claude" ? "tab-claude" : sel ? "tab-term-sel" : "tab-term";
+      const img = TAB_ICONS[LOOK][tab.icon][sel ? 1 : 0];
       out += `<div class="tab ${sel ? "sel" : ""} ${hov ? "hover" : ""}" id="tab-${tab.id}" style="top:${y}px">` +
         `<img src="assets/${img}.png"><span class="name">${esc(tab.name)}` +
         `${tab.path ? ` <span class="path">${esc(tab.path)}</span>` : ""}</span>` +
@@ -162,9 +227,8 @@ function drawWindow(s, w, h) {
   }
   out += `</div>`;
 
-  // The tab: a shot of the real one
   const tab = s.sessions.flatMap((x) => x.tabs).find((x) => x.id === s.focus);
-  out += `<img src="shots/${tab.shot}.png" style="position:absolute;left:293px;top:0;width:${w - 293}px;height:${h}px">`;
+  out += panesOf(tab.panes, "assets");
   out += overlayInWindow(s, w, h);
   out += `</div>`;
   return out;
@@ -246,13 +310,13 @@ function captionAt(t) {
   return hit && hit[2];
 }
 
-// A new worktree's tab: Claude Code, reviewr and a shell, as shot
+// A new worktree's tab: Claude Code, rexiew and a shell
 function worktreeTab(name) {
-  return { id: name, icon: "claude", name, shot: name };
+  return { id: name, icon: "claude", name, panes: name };
 }
 
 function stateAt(t) {
-  const shell = (id, repo) => ({ id, icon: "term", name: "zsh", path: `~/src/github.com/acme/${repo}`, shot: repo });
+  const shell = (id, repo) => ({ id, icon: "term", name: "zsh", path: `~/src/github.com/acme/${repo}`, panes: repo });
   const s = {
     wx: 40, wy: 20,
     sessions: [
@@ -313,6 +377,20 @@ function render(t) {
 
 (async () => {
   const q = new URLSearchParams(location.search);
+  // A line for each frame: its number, its time, and the number of the first
+  // frame that shows the same, so that each picture is drawn only once
+  const fps = Number(q.get("frames"));
+  if (fps) {
+    const first = new Map();
+    const lines = [];
+    for (let i = 0; i < Math.floor(T.end * fps); i++) {
+      const n = String(i).padStart(5, "0"), state = JSON.stringify(stateAt(i / fps));
+      if (!first.has(state)) first.set(state, n);
+      lines.push(`frame ${n} ${(i / fps).toFixed(4)} ${first.get(state)}`);
+    }
+    document.body.innerHTML = `<pre></pre>\n${lines.join("\n")}\n`;
+    return;
+  }
   const stage = document.getElementById("stage");
   stage.style.width = `${STAGE.w}px`; stage.style.height = `${STAGE.h}px`;
   stage.classList.add("backdrop");

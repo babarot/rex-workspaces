@@ -32,8 +32,10 @@ profile="$(mktemp -d)"
 trap 'rm -rf "$profile"' EXIT
 mkdir -p "$(dirname "$out")"
 
-# the time budget lets the web fonts come in
+# the time budget lets the web fonts come in; without the access to files, the
+# icons drawn as masks are left out
 "$chrome" --headless=new --disable-gpu --hide-scrollbars --no-first-run \
+  --allow-file-access-from-files \
   --user-data-dir="$profile" --force-device-scale-factor=1 \
   --window-size=1280,640 --timeout=25000 --virtual-time-budget=6000 \
   --screenshot="$out" \

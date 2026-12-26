@@ -4,7 +4,10 @@ Git worktrees for [Rex](https://www.superlogical.com/rex), the terminal by Super
 
 Press a key, type a name, and you are in a fresh worktree with Claude Code and a shell ready. Start another while the first is still going; they don't touch each other's files. When you are done, close the tab, and the worktree is cleaned up for you.
 
-![⌘N opens a repository as a session; ⌃⌘N starts a worktree in a tab of its own, with Claude Code ready in it](docs/demo.gif)
+<picture>
+  <source media="(prefers-color-scheme: light)" srcset="docs/demo-light.gif">
+  <img src="docs/demo-dark.gif" alt="⌘N opens a repository as a session; ⌃⌘N starts a worktree in a tab of its own, with Claude Code ready in it">
+</picture>
 
 ## Why
 

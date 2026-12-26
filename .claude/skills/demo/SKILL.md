@@ -1,82 +1,67 @@
 ---
 name: demo
-description: Make docs/demo.gif, the README's demo of rex-workspaces, again, or change what it shows. The GIF is drawn from shots of real tabs in the Rex app, with the sidebar, the pickers and the captions drawn over them in HTML. Use when asked to retake, update or redo the demo GIF, to change its scenario, captions or pane layout, or when the plugin's pickers or Rex's look have changed so that the GIF no longer matches them.
+description: Make docs/demo-dark.gif and docs/demo-light.gif, the README's demo of rex-workspaces, again, or change what they show. The whole picture (sidebar, pickers, panes, captions) is drawn in HTML, traced from the Rex app, so recording needs no Rex. Use when asked to retake, update or redo the demo GIFs, to change their scenario, captions, colors or pane layout, or when the plugin's pickers or the look of Rex, Claude Code or rexiew have changed so that the GIFs no longer match them.
 ---
 
 # demo
 
-`docs/demo.gif` shows ⌘N opening a repository as a session and ⌃⌘N starting two worktrees, each in a tab of its own. It is made in `docs/demo/`:
+The GIFs show ⌘N opening a repository as a session and ⌃⌘N starting two worktrees, each in a tab of its own. The README shows the dark or the light one by the reader's color scheme. They are made in `docs/demo/`:
 
 | File | What it does |
 |---|---|
-| `make.sh` | Runs the rest from start to end and removes what it made, even when a step fails |
-| `setup.sh` | Makes the made-up repositories, `acme/api` and `acme/storefront` |
-| `shoot.sh` | Opens each tab in the Rex app, shoots its panes at 2x into `shots/`, and closes it |
-| `layout.sh` | The panes of a worktree's tab in the shots (see below) |
-| `statusline.sh` | The status line of the demo's Claude Code: repository, branch, model |
-| `scene.html` | The scenario: draws the moment `?t=SECONDS` in, the sidebar and pickers over the shots |
-| `record.sh` | Draws every frame of `scene.html` with headless Chrome and makes the GIF with ffmpeg |
-| `assets/` | Icons cut from shots of the Rex app, for the sidebar and the pickers |
+| `scene.html` | The scenario: draws the moment `?t=SECONDS` in, with `&look=light` for the light one: the sidebar, the pickers, the captions |
+| `panes.js` | What the tabs show: Claude Code, rexiew and the shells |
+| `panes.css` | The colors of the panes, dark and light, and their sizes |
+| `record.sh` | Draws the pictures of `scene.html` with headless Chrome and makes the GIFs with ffmpeg |
+| `assets/` | Icons cut from shots of the Rex app; those in `light/` replace the dark ones that are not masks |
 
-Everything the GIF shows is made up: the `acme` repositories and names. Keep it so; nothing from real work goes in.
+`scripts/ogimage/og.html`, the social preview image, uses `panes.js`, `panes.css` and `assets/` too.
 
-## Before you start
-
-`make.sh` drives the Rex app on the Mac it runs on, so check these first. A missing one stops it partway.
-
-- The Mac has the Rex app open, attached to this Rex server (`rex client ls` lists an app whose transport is `unix`), and the user can keep its window on screen for about a minute: macOS cannot shoot a hidden window. Tell the user before running it, since the window leaves full screen, changes size and shows other tabs while it runs. It is put back at the end.
-- The app that runs Claude Code here may control the Mac through System Events (Privacy & Security > Accessibility); `shoot.sh` resizes the Rex window with it.
-- `claude` is installed and signed in, since the shots show Claude Code starting.
-- What `layout.sh` starts in the panes is installed (as it is now, `herdr-reviewr`; without it, that pane is a shell).
-- Google Chrome is in `/Applications`, and `magick` and `ffmpeg` are on PATH or Nix can lend them (`make.sh` borrows them with `nix shell`).
-- None of these exist, since `make.sh` makes them and removes them afterwards, and stops rather than touch them: `$ROOT/acme` (`~/src/github.com/acme`), `$WORKTREES/acme/storefront` (`~/.rex/worktrees/acme/storefront`), and a Rex session named `rex-workspaces-demo`.
+Everything the GIFs show is made up: the `acme` repositories and names. Keep it so; nothing from real work goes in.
 
 ## Make it
 
 ```sh
-docs/demo/make.sh                # writes docs/demo.gif
-docs/demo/make.sh /tmp/demo.gif  # or somewhere else, to compare first
+docs/demo/record.sh             # writes docs/demo-dark.gif and docs/demo-light.gif
+docs/demo/record.sh /tmp        # or into another directory, to compare first
+LOOKS=light docs/demo/record.sh # only one of them
 ```
 
-It takes about four minutes: one to shoot, three to draw the frames. Run it in the background and wait for it to end.
-
-Environment variables, all optional:
-
-- `ROOT`: where the repositories are shown to be (default `~/src/github.com`). The pane headers show paths under it, so use the root the user's repositories really have.
-- `WORKTREES`: where the plugin puts worktrees (default `~/.rex/worktrees`).
-- `CLIENT`: the Rex app to shoot in, by its label in `rex client ls` (default: the app on this Mac).
-- `LAYOUT`: another file in place of `layout.sh`.
-- `DISMISS`: a text to click in Claude Code before the shot, for a band that a plugin of the user's own draws there (one that lists past sessions, for example). Look at the shots first; set it only when such a band shows.
+It takes about a minute for both. It needs Google Chrome in `/Applications` (or `CHROME`), and ffmpeg on PATH or Nix to borrow it from.
 
 ## Check it
 
-Look at the shots and at frames of the GIF before saying it is done:
+Look at frames of both GIFs before saying it is done:
 
 ```sh
-ls docs/demo/shots/
-ffmpeg -v error -y -i docs/demo.gif -vf "select=eq(n\,100)" -frames:v 1 /tmp/frame.png
+ffmpeg -v error -y -i docs/demo-light.gif -vf "select=eq(n\,100)" -frames:v 1 /tmp/frame.png
 ```
 
-- Each shot shows the tab as it is just made: Claude Code's prompt empty, no diff, the shell on the worktree's branch. No notice, dialog or band of the user's own setup in it, and nothing from the user's real work.
-- No seam where the shot meets the sidebar: the ground around the panes has the sidebar's color.
+- The two differ only in colors, and all text can be read on its ground.
+- The icons are there: Chrome leaves out those drawn as masks when it runs without `--allow-file-access-from-files`.
 - The pickers and the captions do not cover what the scene is about.
+
+When `panes.js`, `panes.css` or an asset changed, draw the social preview too (`mise run ogimage`) and look at it.
 
 ## Change what it shows
 
-- The scenario, the captions and the timing are in `stateAt`, `captionAt` and `T` in `scene.html`. Open `scene.html?t=SECONDS` in Chrome with `--allow-file-access-from-files` to look at one moment, and run `record.sh` alone when no shot changed.
-- The worktrees' names are `FIRST` and `SECOND` in `scene.html`. `make.sh` reads them, so changing them needs a new run of `make.sh`.
-- The panes of a worktree's tab are in `layout.sh`. They mirror one person's layout (babarot/dotfiles): Claude Code and reviewr over a shell. A tab laid out as someone really works shows the plugin better than a bare one, which is why the demo has one at all; change the file to show another, and say why in its comment.
+- The scenario, the captions and the timing are in `stateAt`, `captionAt` and `T` in `scene.html`. Open `scene.html?t=SECONDS` in Chrome with `--allow-file-access-from-files` to look at one moment.
+- A picture is drawn once for all frames with the same state, so whatever changes over time must come from `stateAt`.
+- The worktrees' names are `FIRST` and `SECOND` in `scene.html`; the panes follow them.
+- The panes mirror one person's layout (babarot/dotfiles): Claude Code and rexiew over a shell. A tab laid out as someone really works shows the plugin better than a bare one.
+- A color goes into a variable, with a value for each look.
 - What the picker rows say (their titles, details and glyphs) is copied from `lua/rex-workspaces/picker.lua`. When that changes, change `stateAt` to match.
 
-## When Rex's look changes
+## When the look of Rex or of what runs in it changes
 
-The sidebar and the pickers are drawn in HTML, at sizes measured on shots of the Rex app, with icons cut from them. When Rex draws them differently, measure again:
+Trace it again from the real thing:
 
-1. Shoot the Rex app in full screen at the demo's size or close to it (`screencapture -x -o -l<window number>`; `shoot.sh` shows how to find the number).
-2. Draw the same state in `scene.html` (add a state like the story's, with the same sessions and tabs), shoot it with headless Chrome at `--force-device-scale-factor=2`, and put the two side by side, cropped to the same part.
-3. Change sizes and colors in the CSS until they line up, and cut icons that differ from the shot into `assets/`: tab icons with their corners made clear, glyphs as white masks.
-4. Remove the state that drew the user's own window before committing: it names their sessions.
+1. Shoot the Rex app with its window at 1200 x 740 points, in front (`screencapture -x -o -l<window number>`), in both looks: `rex -C <client> do client.setting.interface.appearance.scheme value=dark`, then `light`. This takes over the user's Rex window, so ask first, and put its size, the tab it showed and the scheme back at the end. Shots have the user's sessions in the sidebar: never commit them.
+2. For what a pane says and in which colors, `rex capture -b <block> --format=html`.
+3. Convert the shots to sRGB before measuring colors, or they come out wrong in Chrome: `sips -m "/System/Library/ColorSync/Profiles/sRGB Profile.icc" IN --out OUT`. A pane without the focus is faded, which `panes.css` does with `opacity`, so the colors there are those before the fade.
+4. Draw the same state with headless Chrome at `--force-device-scale-factor=2`, put the two side by side, and change sizes and colors until they line up.
+5. Cut icons that differ into `assets/`: glyphs of one color as white masks, tab icons as they are.
 
 ## Publish
 
-Commit the GIF with what changed in `docs/demo/`. The repository is public: push only when the user asks.
+Commit the GIFs with what changed in `docs/demo/`. The repository is public: push only when the user asks.

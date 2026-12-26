@@ -1,0 +1,43 @@
+/* The panes of a tab as the Rex app draws them, for scene.html and
+   scripts/ogimage/og.html: panes.js writes their HTML. Sizes and colors are
+   measured on shots of the app, converted to sRGB. Dark unless an element
+   around them has data-look="light". */
+:root {
+  --pane: #242839; --pane-idle: #252837;
+  --pane-edge: rgba(192, 202, 244, 0.22); --pane-glow: rgba(192, 202, 244, 0.10);
+  --term: #c0caf4; --path: #858ba8; --buttons: #5e637d;
+  --t-gray: #8f8f8f; --t-dim: #a8a8a8; --t-hint: #898ea8; --t-rule: #888888;
+  --t-shell: #7dcfff; --t-version: #f7768e;
+  --t-repo: #87afff; --t-on: #808080; --t-branch: #afd787; --t-model: #d7af87; --t-mode: #ffc107;
+  --rx-dim: #8b8fa0; --rx-text: #cdd6f4; --rx-tab: #3b3b49; --rx-files: #b4befe; --rx-rule: #313244;
+}
+[data-look="light"] {
+  --pane: #e8e8ec; --pane-idle: #eaebee;
+  --pane-edge: rgba(255, 255, 255, 0.95); --pane-glow: rgba(255, 255, 255, 0.55);
+  --term: #3860bf; --path: #8093ca; --buttons: #aab8dd;
+  --t-gray: #656565; --t-dim: #5f5f5f; --t-hint: #5f5f5f; --t-rule: #8a8a8a;
+  --t-shell: #007197; --t-version: #c0305a;
+  --t-repo: #4f6593; --t-on: #656565; --t-branch: #576b43; --t-model: #76614b; --t-mode: #804c00;
+  --rx-dim: #62636f; --rx-text: #4c4f69; --rx-tab: #d0d2d5; --rx-files: #505eb1; --rx-rule: #ccd0da;
+}
+.pane {
+  position: absolute; border-radius: 10px; overflow: hidden; background: var(--pane); color: var(--term);
+  box-shadow: 0 0 0 1px var(--pane-edge) inset, 0 0 7px var(--pane-glow) inset, 0 1px 4px rgba(0, 0, 0, 0.10);
+}
+.pane.idle { background: var(--pane-idle); }
+/* Rex fades what a pane without the focus shows */
+.pane.idle > * { opacity: 0.7; }
+.pane .head { position: absolute; left: 11px; top: 9px; height: 17px; display: flex; align-items: center; font: 13px/17px -apple-system, BlinkMacSystemFont, "Helvetica Neue", sans-serif; white-space: nowrap; }
+.pane .head .path { color: var(--path); margin-left: 4px; }
+.pane .icon { display: inline-block; width: 16px; height: 17px; margin-right: 3px; background: currentColor; -webkit-mask-size: 100% 100%; mask-size: 100% 100%; }
+.pane .buttons { position: absolute; right: 11px; top: 9px; width: 110px; height: 17px; background: var(--buttons); -webkit-mask-size: 100% 100%; mask-size: 100% 100%; }
+/* A pane alone in its tab can't be floated, zoomed or closed, so those are dimmed */
+.pane .buttons.alone { background: linear-gradient(to right, var(--buttons) 46px, transparent 46px), color-mix(in srgb, var(--buttons) 45%, transparent); }
+/* The terminal: cells of 8.5 x 16.5 points */
+.pane .line { position: absolute; left: 10px; right: 10px; height: 16.5px; font: 14px/16.5px Menlo, monospace; letter-spacing: 0.0714px; white-space: pre; }
+.pane .line .end { position: absolute; right: 11px; }
+.pane .line b { font-weight: 700; }
+.pane .rule { position: absolute; left: 10px; right: 10px; height: 0.5px; }
+.pane .cursor { background: var(--term); color: var(--pane); display: inline-block; height: 16.5px; }
+.pane .cursor.hollow { background: none; box-shadow: 0 0 0 0.75px var(--term) inset; width: 8.5px; vertical-align: top; }
+.pane svg { position: absolute; }
