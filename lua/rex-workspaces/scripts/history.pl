@@ -7,10 +7,10 @@
 # them. The time is read from the last message, as a transcript is also written
 # to without one.
 #
-# Arguments, in threes: an id, "at" or "under", and a directory. Prints the
-# id, the time of the last message in or under that directory, and the agent.
-# Of nested directories, the longest takes a transcript; one given for several
-# ids, as for two repositories of the same name, counts for none.
+# Arguments, in threes: an id (a number), "at" or "under", and a directory.
+# Prints the id, the time of the last message in or under that directory, and
+# the agent. Of nested directories, the longest takes a transcript; one given
+# for several ids, as for two repositories of the same name, counts for none.
 
 use strict;
 my %said = (
@@ -116,7 +116,7 @@ for my $id (keys %files) {
     my $time = last_message($_->[1], $said{$_->[2]});
     ($last, $who) = ($time, $_->[2]) if $time gt $last;
   }
-  print "$id\t$last\t$who\n" if $last;
+  print "$id $last $who\n" if $last;
 }
 sub last_message {
   my ($path, $said) = @_;

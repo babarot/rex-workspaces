@@ -40,6 +40,30 @@ function S.exec(argv)
   return { ok = code == 0, code = code, stdout = read(out), stderr = read(err) }
 end
 
+-- What a terminal shows of an output, as Rex 1.1.0 was seen to return it: tabs
+-- are spaces up to the next eighth column, other control characters and the
+-- spaces at the end of a line are gone, and so are the newlines at the end.
+function S.shown(text)
+  local lines = {}
+  for line in (text .. "\n"):gmatch("([^\n]*)\n") do
+    local out, column = {}, 0
+    -- A character at a time, taking each for one column wide
+    for c in line:gmatch("[%z\1-\127\192-\255][\128-\191]*") do
+      if c == "\t" then c = (" "):rep(8 - column % 8) elseif c:find("^%c") then c = "" end
+      out[#out + 1] = c
+      column = column + (#c > 1 and c:byte() == 32 and #c or c == "" and 0 or 1)
+    end
+    lines[#lines + 1] = (table.concat(out):gsub(" +$", ""))
+  end
+  return (table.concat(lines, "\r\n"):gsub("[\r\n]+$", ""))
+end
+
+-- Runs a command as rex.exec.session does: in a terminal, stderr and all.
+function S.exec_session(argv)
+  local r = S.exec(argv)
+  return { ok = r.ok, code = r.code, output = S.shown(r.stdout .. r.stderr) }
+end
+
 -- Runs a script for the test itself, which has to succeed. Returns its output.
 function S.sh(script, ...)
   local r = S.exec{ "sh", "-euc", script, "sh", ... }
@@ -206,6 +230,7 @@ end
 --   asked     the options of each prompt
 --   queued    what was sent to the app
 --   hidden    the blocks made outside any tab
+--   old       whether the server is without rex.exec.session; compat(rex<1.0.2)
 --   focused   the directory of the focused pane; a session's pane is in its cwd
 function S.rex(world)
   world = world or {}
@@ -239,7 +264,7 @@ function S.rex(world)
   end
 
   rex = {
-    exec = setmetatable({}, { __call = function(_, argv) return S.exec(argv) end }),
+    exec = setmetatable({ session = not world.old and S.exec_session or nil }, { __call = function(_, argv) return S.exec(argv) end }),
     action = function(a) world.actions[a.name] = a end,
     log = function(message) world.logged[#world.logged + 1] = message end,
     layout = {

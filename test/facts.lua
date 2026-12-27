@@ -1,10 +1,11 @@
 local S = require("support")
 local facts = require("rex-workspaces.facts")
 
+-- As host.run does, through a terminal
 local function run(argv)
   local r = S.exec(argv)
   if r.stderr ~= "" then error(r.stderr) end
-  return r.ok and r.stdout or nil
+  return r.ok and S.shown(r.stdout):gsub("\r", "") or nil
 end
 
 local function claude(dir, time)

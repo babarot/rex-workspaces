@@ -3,6 +3,8 @@
 -- gathered for all of them in one command, as the picker opens only after it.
 -- run(argv) runs a command on the session's host and returns its output, or
 -- nil when it fails; whatever can't be found is then left out of the picker.
+-- What is asked about is numbered, and its number printed in place of its
+-- path, as the output may not come back as it was printed (host.run).
 local scripts = require("rex-workspaces.scripts")
 
 local M = {}
@@ -24,22 +26,35 @@ end
 -- Code, which goes without saying in the pickers).
 function M.conversations(run, places)
   local argv = { "perl", "-e", scripts["history.pl"] }
+  local ids, numbers = {}, {}
   for _, p in ipairs(places) do
-    for i = 1, 3 do argv[#argv + 1] = tostring(p[i]) end
+    local id = p[1]
+    if not numbers[id] then
+      ids[#ids + 1] = id
+      numbers[id] = #ids
+    end
+    argv[#argv + 1] = tostring(numbers[id])
+    argv[#argv + 1] = p[2]
+    argv[#argv + 1] = p[3]
   end
   local times, agents = {}, {}
-  for id, stamp, agent in (run(argv) or ""):gmatch("([^\t\n]+)\t([^\t\n]+)\t([^\n]+)") do
-    times[id] = epoch(stamp)
-    if agent ~= "claude-code" then agents[id] = agent end
+  for line in (run(argv) or ""):gmatch("[^\n]+") do
+    local n, stamp, agent = line:match("^(%d+) (%S+) (%S+)$")
+    local id = n and ids[tonumber(n)]
+    if id then
+      times[id] = epoch(stamp)
+      if agent ~= "claude-code" then agents[id] = agent end
+    end
   end
   return times, agents
 end
 
--- Arguments: branch.sh, and the checkouts to run it for, several at a time.
+-- Arguments: branch.sh, and what to run it for, several at a time, in pairs:
+-- a number and a checkout.
 local EACH = [[
 each=$1
 shift
-[ $# -eq 0 ] || printf '%s\0' "$@" | xargs -0 -n 1 -P 16 sh -c "$each" rex-workspaces
+[ $# -eq 0 ] || printf '%s\0' "$@" | xargs -0 -n 2 -P 16 sh -c "$each" rex-workspaces | cat
 exit 0
 ]]
 
@@ -47,15 +62,22 @@ exit 0
 -- is from that ("↑2 ↓1", or "" when level). The remote's is as last fetched.
 function M.branches(run, paths)
   local argv = { "sh", "-c", EACH, "rex-workspaces", scripts["branch.sh"] }
-  for _, path in ipairs(paths) do argv[#argv + 1] = path end
+  for i, path in ipairs(paths) do
+    argv[#argv + 1] = tostring(i)
+    argv[#argv + 1] = path
+  end
   local found = {}
-  for path, branch, main, ahead, behind in
-    (run(argv) or ""):gmatch("([^\t\n]+)\t([^\t\n]*)\t([^\t\n]*)\t(%d+)\t(%d+)") do
-    local apart = {}
-    if ahead ~= "0" then apart[#apart + 1] = "↑" .. ahead end
-    if behind ~= "0" then apart[#apart + 1] = "↓" .. behind end
-    found[path] = { branch = branch, default = branch == main,
-      ahead = tonumber(ahead), apart = table.concat(apart, " ") }
+  for line in (run(argv) or ""):gmatch("[^\n]+") do
+    -- Without a default branch, the line ends after the branch
+    local n, ahead, behind, branch, main = line:match("^(%d+) (%d+) (%d+) ([^ ]+) ?([^ ]*)$")
+    local path = n and paths[tonumber(n)]
+    if path then
+      local apart = {}
+      if ahead ~= "0" then apart[#apart + 1] = "↑" .. ahead end
+      if behind ~= "0" then apart[#apart + 1] = "↓" .. behind end
+      found[path] = { branch = branch, default = branch == main,
+        ahead = tonumber(ahead), apart = table.concat(apart, " ") }
+    end
   end
   return found
 end
