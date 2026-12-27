@@ -1,5 +1,10 @@
 # Changelog
 
+## [v0.4.2](https://github.com/babarot/rex-workspaces/compare/v0.4.1...v0.4.2) - 2026-12-27
+
+### Bug fixes
+- Fix repository names returned by workspaces_repos by @babarot in https://github.com/babarot/rex-workspaces/pull/35
+
 ## [v0.4.1](https://github.com/babarot/rex-workspaces/compare/v0.4.0...v0.4.1) - 2026-12-22
 
 ### Bug fixes
