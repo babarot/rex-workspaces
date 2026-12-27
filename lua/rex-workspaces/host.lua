@@ -12,6 +12,12 @@ function M.fail(message) error("rex-workspaces: " .. message, 0) end
 
 -- Run a command on the session's host. Returns trimmed output, or nil, the
 -- error text and the exit code.
+-- rex.exec.session runs it in a terminal and returns what that shows, with
+-- stderr in it: a tab comes back as spaces, and other control characters and
+-- the spaces at the end of a line are gone. Lines stay whole, however long,
+-- unless several processes write them at once. So a command separates what it
+-- prints by newlines, or by spaces with whatever may hold one last, and those
+-- run side by side write through one cat.
 -- compat(rex<1.0.2): without rex.exec.session, the action hands a remote
 -- session over (M.hand_over) before it gets here, so rex.exec, which runs on
 -- this machine, is then the same host. Drop the rex.exec branch.
@@ -51,7 +57,7 @@ d=$1
 if [ -e "$d" ] || [ -L "$d" ]; then
   [ -d "$d" ] && cd "$d" || { echo other; exit 0; }
   if [ -e .git ] || git rev-parse --git-dir >/dev/null 2>&1; then echo git; exit 0; fi
-  printf 'plain\t%s\n' "$(pwd -P)"
+  printf 'plain %s\n' "$(pwd -P)"
   exit 0
 fi
 p=$(dirname "$d")
@@ -66,7 +72,7 @@ if git -C "$p" rev-parse --git-dir >/dev/null 2>&1; then echo inside; else echo 
 function M.look(path)
   local out, err = M.run{ "sh", "-c", LOOK, "rex-workspaces", path }
   if out == nil then M.fail("can't look at " .. path .. ": " .. tostring(err)) end
-  local state, real = out:match("^(%a+)\t?(.*)$")
+  local state, real = out:match("^(%a+) ?(.*)$")
   return state, real ~= "" and real or nil
 end
 

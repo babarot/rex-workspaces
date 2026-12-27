@@ -355,6 +355,20 @@ test("the repositories, each with its session's name and whether it is open", fu
   S.eq(world.actions.workspaces_repos.run(cli, {}), { repos = {} })
 end)
 
+test("many repositories, at paths a terminal would change", function()
+  start{}
+  local paths, want = {}, {}
+  for i = 1, 40 do
+    local name = "alice/r" .. i
+    -- Two spaces, a tab, and longer than a terminal is wide
+    local path = S.tmp .. "/src/many/a  b\tc " .. ("d"):rep(200) .. "/r" .. i
+    S.sh('git init -q "$1" && git -C "$1" remote add origin "git@example.com:$2.git"', path, name)
+    paths[i], want[path] = path, name
+  end
+  S.eq(require("rex-workspaces.sessions").labels(paths), want)
+  S.sh('rm -rf "$1"', S.tmp .. "/src/many")
+end)
+
 test("listing the repositories without the repos option says to set it", function()
   local world = start{}
   S.setup{}
@@ -429,7 +443,7 @@ end)
 -- compat(rex<1.0.2)
 test("a session elsewhere, on an old server: the action is run there, out of sight", function()
   local away = { client_id = "app", session_id = "here", block_id = "pane", server = "studio" }
-  local world = start{}
+  local world = start{ old = true }
   world.focused = "/there/web"
   world.answers = { "new" }
   world.actions.workspaces_open_repo.run(away, {})
@@ -487,8 +501,7 @@ test("a session elsewhere, on a newer server: commands are run on its host", fun
   local count = 0
   rex.exec = setmetatable({ session = function(argv)
     count = count + 1
-    local r = S.exec(argv)
-    return { ok = r.ok, output = ((r.stdout .. r.stderr):gsub("\n", "\r\n")) }
+    return S.exec_session(argv)
   end }, { __call = function() error("run on this machine") end })
   world.answers = { web, shut }
   world.actions.workspaces_open_repo.run({ client_id = "app", session_id = "here", server = "studio" }, {})

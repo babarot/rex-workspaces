@@ -48,10 +48,11 @@ function M.label_by(root, url)
   return label or by_place(root) or root:match("([^/]+)$")
 end
 
--- Asks each repository for its origin, several at a time
+-- Asks each repository for its origin, several at a time. Arguments, in
+-- pairs: a number to print with it, and the repository.
 local ORIGINS = [[
-[ $# -eq 0 ] || printf '%s\0' "$@" | xargs -0 -n 1 -P 16 sh -c \
-  'printf "%s\t%s\n" "$1" "$(git -C "$1" remote get-url origin 2>/dev/null)"' rex-workspaces
+[ $# -eq 0 ] || printf '%s\0' "$@" | xargs -0 -n 2 -P 16 sh -c \
+  'printf "%s %s\n" "$1" "$(git -C "$2" remote get-url origin 2>/dev/null)"' rex-workspaces | cat
 exit 0
 ]]
 
@@ -59,13 +60,19 @@ exit 0
 -- says of each.
 function M.labels(paths)
   local argv = { "sh", "-c", ORIGINS, "rex-workspaces" }
-  for _, path in ipairs(paths) do argv[#argv + 1] = path end
+  for i, path in ipairs(paths) do
+    argv[#argv + 1] = tostring(i)
+    argv[#argv + 1] = path
+  end
   local out, err = host.run(argv)
   if out == nil then host.fail("can't read the repositories' origins: " .. tostring(err)) end
   local urls = {}
-  for path, url in out:gmatch("([^\t\n]+)\t([^\n]*)") do urls[path] = url end
+  for line in out:gmatch("[^\n]+") do
+    local i, url = line:match("^(%d+) (.+)$")
+    if i then urls[tonumber(i)] = url end
+  end
   local found = {}
-  for _, path in ipairs(paths) do found[path] = M.label_by(path, urls[path] ~= "" and urls[path] or nil) end
+  for i, path in ipairs(paths) do found[path] = M.label_by(path, urls[i]) end
   return found
 end
 
