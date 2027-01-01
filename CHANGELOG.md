@@ -1,5 +1,7 @@
 # Changelog
 
+## [v0.4.3](https://github.com/babarot/rex-workspaces/compare/v0.4.2...v0.4.3) - 2027-01-01
+
 ## [v0.4.2](https://github.com/babarot/rex-workspaces/compare/v0.4.1...v0.4.2) - 2026-12-27
 
 ### Bug fixes
